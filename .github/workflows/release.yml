@@ -1,0 +1,46 @@
+name: Build Makers AAB (release)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  aab:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Unzip project
+        run: unzip -o makers_proj.zip -d src
+      - name: Capacitor sync
+        working-directory: src/proj
+        run: |
+          npm install
+          npx cap add android
+          cp -r android-res/. android/app/src/main/res/
+          npx cap sync android
+      - name: Set SDK + version
+        working-directory: src/proj/android
+        run: |
+          sed -i 's/compileSdkVersion = .*/compileSdkVersion = 36/; s/targetSdkVersion = .*/targetSdkVersion = 36/' variables.gradle
+          sed -i 's/versionCode .*/versionCode 1/; s/versionName .*/versionName "1.0.0"/' app/build.gradle
+          echo "android.suppressUnsupportedCompileSdk=36" >> gradle.properties
+          cat variables.gradle
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;35.0.0" > /dev/null || true
+      - name: Build unsigned release bundle
+        working-directory: src/proj/android
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon
+          ls -la app/build/outputs/bundle/release/
+      - name: Publish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: makers-aab-${{ github.run_number }}
+          name: Makers release bundle ${{ github.run_number }}
+          files: src/proj/android/app/build/outputs/bundle/release/app-release.aab
