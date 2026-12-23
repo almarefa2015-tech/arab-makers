@@ -27,7 +27,7 @@ jobs:
       - name: Set SDK + version
         working-directory: src/proj/android
         run: |
-          sed -i 's/compileSdkVersion = .*/compileSdkVersion = 36/; s/targetSdkVersion = .*/targetSdkVersion = 36/' variables.gradle
+          sed -i 's/compileSdkVersion = .*/compileSdkVersion = 36/; s/targetSdkVersion = .*/targetSdkVersion = 36/; s/minSdkVersion = .*/minSdkVersion = 24/' variables.gradle
           sed -i 's/versionCode .*/versionCode 1/; s/versionName .*/versionName "1.0.0"/' app/build.gradle
           echo "android.suppressUnsupportedCompileSdk=36" >> gradle.properties
           cat variables.gradle
